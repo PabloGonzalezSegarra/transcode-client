@@ -1,0 +1,28 @@
+services:
+  transcode-client:
+    build: .
+    container_name: transcode-client
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    ports:
+      - "8765:8765"
+    volumes:
+      - ./config.json:/config/config.json:ro
+      - ./workdir:/data/workdir
+      - ./logs:/app/logs
+      - ~/.ssh:/home/appuser/.ssh:ro
+    environment:
+      - CONFIG_PATH=/config/config.json
+      - LOG_LEVEL=INFO
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8765/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
